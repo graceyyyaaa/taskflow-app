@@ -12,6 +12,8 @@ idna==3.22
 itsdangerous==2.2.0
 Jinja2==3.1.6
 MarkupSafe==3.0.4
+psycopg==3.3.10
+psycopg-binary==3.3.10
 pycparser==3.12
 python-dotenv==1.2.4
 requests==2.34.2

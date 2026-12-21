@@ -81,6 +81,7 @@ if not app.secret_key:
         "FLASK_SECRET_KEY is missing from your .env file."
     )
 
+# Create PostgreSQL tables
 create_tables()
 
 
@@ -130,9 +131,6 @@ def login_error():
 # =========================================
 
 def get_json_data():
-    """
-    Make sure incoming JSON is a dictionary.
-    """
 
     data = request.get_json(silent=True)
 
@@ -143,9 +141,6 @@ def get_json_data():
 
 
 def validate_task_data(data, editing=False):
-    """
-    Validate task information before saving it.
-    """
 
     if not isinstance(data, dict):
         return None, "Invalid request data."
@@ -236,9 +231,12 @@ def parse_created_at(value):
         return None
 
     try:
-        created_at = datetime.fromisoformat(
-            str(value).replace("Z", "+00:00")
-        )
+        if isinstance(value, datetime):
+            created_at = value
+        else:
+            created_at = datetime.fromisoformat(
+                str(value).replace("Z", "+00:00")
+            )
 
         if created_at.tzinfo is None:
             created_at = created_at.replace(
@@ -390,7 +388,7 @@ def check_task_reminders():
                         connection.execute("""
                             UPDATE tasks
                             SET reminder_sent = 1
-                            WHERE id = ?
+                            WHERE id = %s
                         """, (task["id"],))
 
                         connection.commit()
@@ -409,7 +407,7 @@ def check_task_reminders():
                     connection.execute("""
                         UPDATE tasks
                         SET reminder_sent = 1
-                        WHERE id = ?
+                        WHERE id = %s
                     """, (task["id"],))
 
                     connection.commit()
@@ -528,13 +526,13 @@ def google_callback():
                     email,
                     picture
                 )
-                VALUES (?, ?, ?, ?)
+                VALUES (%s, %s, %s, %s)
 
                 ON CONFLICT(google_id)
                 DO UPDATE SET
-                    name = excluded.name,
-                    email = excluded.email,
-                    picture = excluded.picture
+                    name = EXCLUDED.name,
+                    email = EXCLUDED.email,
+                    picture = EXCLUDED.picture
             """, (
                 google_id,
                 name,
@@ -547,7 +545,7 @@ def google_callback():
             user = connection.execute("""
                 SELECT *
                 FROM users
-                WHERE google_id = ?
+                WHERE google_id = %s
             """, (google_id,)).fetchone()
 
         finally:
@@ -604,7 +602,7 @@ def get_notification_settings():
         user = connection.execute("""
             SELECT email_reminders
             FROM users
-            WHERE id = ?
+            WHERE id = %s
         """, (session["user_id"],)).fetchone()
 
         if user is None:
@@ -645,8 +643,8 @@ def update_notification_settings():
     try:
         cursor = connection.execute("""
             UPDATE users
-            SET email_reminders = ?
-            WHERE id = ?
+            SET email_reminders = %s
+            WHERE id = %s
         """, (
             int(value),
             session["user_id"]
@@ -684,12 +682,12 @@ def get_tasks():
         tasks = connection.execute("""
             SELECT *
             FROM tasks
-            WHERE user_id = ?
+            WHERE user_id = %s
             ORDER BY created_at DESC
         """, (session["user_id"],)).fetchall()
 
         return jsonify({
-            "tasks": [dict(task) for task in tasks]
+            "tasks": tasks
         })
 
     finally:
@@ -723,7 +721,7 @@ def create_task():
     connection = get_db_connection()
 
     try:
-        cursor = connection.execute("""
+        task = connection.execute("""
             INSERT INTO tasks (
                 user_id,
                 title,
@@ -732,29 +730,21 @@ def create_task():
                 due_time,
                 reminder_sent
             )
-            VALUES (?, ?, ?, ?, ?, 0)
+            VALUES (%s, %s, %s, %s, %s, 0)
+            RETURNING *
         """, (
             session["user_id"],
             validated["title"],
             validated["category"],
             validated["due_date"],
             validated["due_time"]
-        ))
+        )).fetchone()
 
         connection.commit()
 
-        task = connection.execute("""
-            SELECT *
-            FROM tasks
-            WHERE id = ? AND user_id = ?
-        """, (
-            cursor.lastrowid,
-            session["user_id"]
-        )).fetchone()
-
         return jsonify({
             "message": "Task created successfully.",
-            "task": dict(task)
+            "task": task
         }), 201
 
     finally:
@@ -791,20 +781,21 @@ def edit_task(task_id):
     connection = get_db_connection()
 
     try:
-        cursor = connection.execute("""
+        task = connection.execute("""
             UPDATE tasks
             SET
-                title = ?,
-                category = ?,
+                title = %s,
+                category = %s,
                 reminder_sent = CASE
-                    WHEN due_date IS NOT ?
-                      OR due_time IS NOT ?
+                    WHEN due_date IS DISTINCT FROM %s
+                      OR due_time IS DISTINCT FROM %s
                     THEN 0
                     ELSE reminder_sent
                 END,
-                due_date = ?,
-                due_time = ?
-            WHERE id = ? AND user_id = ?
+                due_date = %s,
+                due_time = %s
+            WHERE id = %s AND user_id = %s
+            RETURNING *
         """, (
             validated["title"],
             validated["category"],
@@ -814,27 +805,18 @@ def edit_task(task_id):
             validated["due_time"],
             task_id,
             session["user_id"]
-        ))
+        )).fetchone()
 
         connection.commit()
 
-        if cursor.rowcount == 0:
+        if task is None:
             return jsonify({
                 "error": "Task not found."
             }), 404
 
-        task = connection.execute("""
-            SELECT *
-            FROM tasks
-            WHERE id = ? AND user_id = ?
-        """, (
-            task_id,
-            session["user_id"]
-        )).fetchone()
-
         return jsonify({
             "message": "Task updated successfully.",
-            "task": dict(task)
+            "task": task
         })
 
     finally:
@@ -864,7 +846,7 @@ def update_task(task_id):
         task = connection.execute("""
             SELECT completed
             FROM tasks
-            WHERE id = ? AND user_id = ?
+            WHERE id = %s AND user_id = %s
         """, (
             task_id,
             session["user_id"]
@@ -894,8 +876,8 @@ def update_task(task_id):
 
         connection.execute("""
             UPDATE tasks
-            SET completed = ?
-            WHERE id = ? AND user_id = ?
+            SET completed = %s
+            WHERE id = %s AND user_id = %s
         """, (
             completed,
             task_id,
@@ -928,7 +910,7 @@ def delete_task(task_id):
     try:
         cursor = connection.execute("""
             DELETE FROM tasks
-            WHERE id = ? AND user_id = ?
+            WHERE id = %s AND user_id = %s
         """, (
             task_id,
             session["user_id"]
