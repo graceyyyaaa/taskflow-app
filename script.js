@@ -78,7 +78,6 @@ async function loadUser() {
     document.getElementById("welcomeMessage").textContent =
       `${greeting}, ${firstName}! 👋`;
 
-    // Load email notification preference
     await loadEmailSettings();
   } catch (error) {
     console.error("Error loading user:", error);
@@ -163,7 +162,6 @@ async function updateEmailSettings(enabled) {
 
     alert(error.message || "Something went wrong.");
 
-    // Restore the previous saved setting
     await loadEmailSettings();
   } finally {
     toggle.disabled = false;
@@ -740,3 +738,15 @@ setupDarkMode();
 setupEmailNotifications();
 loadUser();
 loadTasks();
+
+// Register TaskFlow service worker
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", async () => {
+    try {
+      await navigator.serviceWorker.register("/sw.js");
+      console.log("TaskFlow service worker registered successfully.");
+    } catch (error) {
+      console.error("TaskFlow service worker registration failed:", error);
+    }
+  });
+}

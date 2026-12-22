@@ -81,7 +81,6 @@ if not app.secret_key:
         "FLASK_SECRET_KEY is missing from your .env file."
     )
 
-# Create PostgreSQL tables
 create_tables()
 
 
@@ -208,7 +207,7 @@ def validate_task_data(data, editing=False):
         try:
             datetime.strptime(due_time, "%H:%M")
         except ValueError:
-            return None, "Please enter a valid due time."
+            return None, "Invalid due time."
 
         if due_date is None:
             return None, "A due date is required when entering a due time."
@@ -472,6 +471,46 @@ def serve_js():
         BASE_DIR,
         "script.js",
         mimetype="application/javascript"
+    )
+
+
+# =========================================
+# TASKFLOW PWA FILES
+# =========================================
+
+@app.route("/manifest.json")
+def serve_manifest():
+
+    return send_from_directory(
+        BASE_DIR,
+        "manifest.json",
+        mimetype="application/manifest+json"
+    )
+
+
+@app.route("/sw.js")
+def serve_service_worker():
+
+    response = send_from_directory(
+        BASE_DIR,
+        "sw.js",
+        mimetype="application/javascript"
+    )
+
+    response.headers["Service-Worker-Allowed"] = "/"
+    response.headers["Cache-Control"] = "no-cache"
+
+    return response
+
+
+# Serve TaskFlow application icons
+@app.route("/icons/<path:filename>")
+def serve_icons(filename):
+
+    return send_from_directory(
+        BASE_DIR / "icons",
+        filename,
+        mimetype="image/png"
     )
 
 
