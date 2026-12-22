@@ -3,47 +3,68 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
     <title>Login | TaskFlow</title>
+
+    <!-- PWA SETTINGS -->
+    <meta name="theme-color" content="#813ce8" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" type="image/png" href="/icons/taskflow-192.png" />
+    <link rel="apple-touch-icon" href="/icons/taskflow-192.png" />
+
     <link rel="stylesheet" href="/style.css" />
   </head>
 
   <body class="auth-page">
     <div class="auth-container">
       <div class="auth-card">
-        <!-- LOGO -->
         <div class="auth-logo">
           <span class="logo-icon">✓</span>
           <h2>TaskFlow</h2>
         </div>
 
-        <!-- LOGIN HEADING -->
         <div class="auth-heading">
           <h1>Welcome back!</h1>
           <p>Sign in to continue managing your tasks.</p>
         </div>
 
-        <!-- GOOGLE LOGIN -->
         <a href="/auth/google" class="google-button" id="googleLogin">
           <span class="google-icon">G</span>
           Continue with Google
         </a>
 
-        <!-- DIVIDER -->
         <div class="auth-divider">
           <span>Your productivity starts here</span>
         </div>
 
-        <!-- REGISTER LINK -->
         <p class="auth-footer">
           Don't have an account?
           <a href="/register">Create an account</a>
         </p>
 
-        <!-- TERMS -->
         <p class="terms">
           By continuing, you agree to our Terms of Service and Privacy Policy.
         </p>
       </div>
     </div>
+
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker
+            .register("/sw.js")
+            .then(() => {
+              console.log("TaskFlow service worker registered.");
+            })
+            .catch((error) => {
+              console.error("Service worker registration failed:", error);
+            });
+        });
+      }
+    </script>
   </body>
 </html>

@@ -3,8 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
     <title>Create Account | TaskFlow</title>
-    <link rel="stylesheet" href="style.css" />
+
+    <!-- PWA SETTINGS -->
+    <meta name="theme-color" content="#813ce8" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" type="image/png" href="/icons/taskflow-192.png" />
+    <link rel="apple-touch-icon" href="/icons/taskflow-192.png" />
+
+    <!-- EXISTING STYLESHEET -->
+    <link rel="stylesheet" href="/style.css" />
   </head>
 
   <body class="auth-page">
@@ -31,7 +44,7 @@
 
         <p class="auth-footer">
           Already have an account?
-          <a href="login.html">Sign in</a>
+          <a href="/login">Sign in</a>
         </p>
 
         <p class="terms">
@@ -41,5 +54,21 @@
     </div>
 
     <script type="module" src="auth.js"></script>
+
+    <!-- SERVICE WORKER REGISTRATION -->
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker
+            .register("/sw.js")
+            .then(() => {
+              console.log("TaskFlow service worker registered.");
+            })
+            .catch((error) => {
+              console.error("Service worker registration failed:", error);
+            });
+        });
+      }
+    </script>
   </body>
 </html>
